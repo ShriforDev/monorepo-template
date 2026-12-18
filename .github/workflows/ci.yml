@@ -1,0 +1,89 @@
+# Runs on every pull request and on main. Must stay fast: no database, no Docker, no browser.
+# Spec: docs/baseline/05-infrastructure/ci-cd-pipelines.md and docs/baseline/06-standards/testing.md
+#
+# Each backend service adds its own job here (lint, typecheck, unit tests, image build),
+# filtered to backend/services/<service>/** and db/<service>/**.
+
+name: ci
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+# Tools and actions are pinned to exact, vetted versions (actions by commit SHA).
+env:
+  BUN_VERSION: "1.4.5"
+  BUF_VERSION: "1.76.0"
+
+jobs:
+  checks:
+    name: format, lint, typecheck, test, codegen drift
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version: ${{ env.BUN_VERSION }}
+
+      # Projects commit bun.lock after their first install; the template itself ships without one.
+      - name: Install
+        run: if [ -f bun.lock ]; then bun install --frozen-lockfile; else bun install; fi
+
+      - name: No known high or critical vulnerabilities
+        run: bun audit --audit-level=high
+
+      - run: bun run format:check
+      - run: bun run lint
+      - run: bun run typecheck
+      - run: bun run test
+      - run: bun run check:prefixes
+
+      - name: Generated code is up to date
+        run: |
+          bun run codegen
+          if [ -n "$(git status --porcelain)" ]; then
+            git status --porcelain
+            echo "::error::Generated code is out of date. Run 'bun run codegen' and commit the result."
+            exit 1
+          fi
+
+  contracts:
+    name: proto lint, format, breaking changes
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+
+      - name: Find proto files
+        id: proto
+        run: |
+          if git ls-files 'contracts/proto/**.proto' | grep -q .; then echo "present=true" >> "$GITHUB_OUTPUT"; fi
+          base="origin/${{ github.base_ref || 'main' }}"
+          if git ls-tree -r --name-only "$base" -- contracts/proto 2>/dev/null | grep -q '\.proto$'; then echo "base=$base" >> "$GITHUB_OUTPUT"; fi
+
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        if: steps.proto.outputs.present == 'true'
+        with:
+          bun-version: ${{ env.BUN_VERSION }}
+
+      - name: buf lint
+        if: steps.proto.outputs.present == 'true'
+        run: bunx @bufbuild/buf@${BUF_VERSION} lint contracts
+
+      - name: buf format
+        if: steps.proto.outputs.present == 'true'
+        run: bunx @bufbuild/buf@${BUF_VERSION} format contracts --diff --exit-code
+
+      - name: buf breaking
+        if: steps.proto.outputs.present == 'true' && steps.proto.outputs.base != '' && github.event_name == 'pull_request'
+        run: bunx @bufbuild/buf@${BUF_VERSION} breaking contracts --against ".git#ref=${{ steps.proto.outputs.base }},subdir=contracts"

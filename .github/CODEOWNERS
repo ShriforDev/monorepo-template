@@ -1,0 +1,14 @@
+# Who must review changes to each area. Later rules win.
+# Spec: docs/baseline/01-architecture/repo-layout.md
+#
+# Replace with the GitHub user or team that owns each area. Add one line per service and per contract domain:
+#   /backend/services/identity/      @identity-team
+#   /db/identity/                    @identity-team
+#   /contracts/proto/users/          @identity-team
+
+*                       @ShriforDev
+
+/docs/baseline/         @ShriforDev
+/contracts/             @ShriforDev
+/db/shared/             @ShriforDev
+/.github/               @ShriforDev

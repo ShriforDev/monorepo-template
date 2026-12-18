@@ -1,0 +1,21 @@
+# Public ID prefix registry: the single source of truth for every public_id prefix,
+# across all schemas and services.
+# Spec: docs/baseline/04-database/schema-conventions.md#prefix-registry
+# Checked in CI by `bun run check:prefixes`.
+#
+# Format: one entry per line, two-space indent.
+#   <prefix>: <schema>.<table>
+#   prefix: 2-4 lowercase letters, unique, never reused.
+#
+# A prefix whose table is dropped moves to `retired:` and stays there forever.
+#
+# Example:
+#   active:
+#     usr: identity.users
+#     inv: billing.invoices
+#   retired:
+#     crt: billing.carts
+
+active: {}
+
+retired: {}

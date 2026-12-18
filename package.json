@@ -1,0 +1,22 @@
+{
+  "name": "monorepo",
+  "private": true,
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "scripts": {
+    "dev:web": "bun run --filter ./apps/web dev",
+    "dev:mobile": "bun run --filter ./apps/mobile dev",
+    "infra:up": "docker compose -f infra/local/compose.yaml up -d --wait",
+    "infra:down": "docker compose -f infra/local/compose.yaml down",
+    "codegen": "bun run --filter '*' --if-present codegen",
+    "check:prefixes": "bun scripts/check-prefixes.ts",
+    "test": "bun test scripts && bun run --filter '*' --if-present test",
+    "test:all": "bun test scripts && bun run --filter '*' --if-present test:all",
+    "typecheck": "bun run --filter '*' --if-present typecheck",
+    "lint": "bun run --filter '*' --if-present lint",
+    "format": "bun run --filter '*' --if-present format",
+    "format:check": "bun run --filter '*' --if-present format:check"
+  }
+}

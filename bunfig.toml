@@ -1,0 +1,8 @@
+[install]
+# Supply-chain safety: never install a package version published less than 7 days ago.
+# Malicious releases are usually detected and pulled within days.
+# Dependency versions in package.json are pinned exactly; update them deliberately.
+minimumReleaseAge = 604800  # seconds (7 days)
+
+# One shared node_modules tree. React Native requires a single copy of each native module.
+linker = "hoisted"

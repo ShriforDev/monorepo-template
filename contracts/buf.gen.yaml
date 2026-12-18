@@ -1,0 +1,20 @@
+# Code generation targets for the .proto contracts. Output goes to gen/<language>/.
+# Spec: docs/baseline/02-api/service-to-service.md#contracts
+#
+# Add one block per backend language the project uses (see docs/project/decisions.md).
+# Example for Go:
+#   plugins:
+#     - remote: buf.build/protocolbuffers/go
+#       out: ../gen/go
+#       opt: paths=source_relative
+#     - remote: buf.build/grpc/go
+#       out: ../gen/go
+#       opt: paths=source_relative
+# Example for Python:
+#   plugins:
+#     - remote: buf.build/protocolbuffers/python
+#       out: ../gen/python
+#     - remote: buf.build/grpc/python
+#       out: ../gen/python
+version: v2
+plugins: []

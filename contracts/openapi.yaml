@@ -1,0 +1,111 @@
+# Public REST API: the single source of truth for clients and backend services.
+# Spec: docs/baseline/02-api/api-contract.md and docs/baseline/02-api/api-conventions.md
+#
+# Change this file first, then run `bun run codegen`.
+# The shared components below (Problem, pagination, Idempotency-Key, X-Trace-Id)
+# are part of the baseline; reuse them in every operation.
+
+openapi: 3.1.0
+info:
+  title: API
+  version: 0.1.0
+
+servers:
+  - url: http://localhost:8080
+    description: local
+
+paths:
+  /health:
+    get:
+      operationId: getHealth
+      summary: Liveness and database reachability
+      tags: [system]
+      security: []
+      responses:
+        "200":
+          description: The service is running and its database is reachable.
+          headers:
+            X-Trace-Id: { $ref: "#/components/headers/XTraceId" }
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Health" }
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+
+components:
+  headers:
+    XTraceId:
+      description: Trace ID of the request; the same ID appears in logs and in error bodies.
+      schema: { type: string }
+    RetryAfter:
+      description: Seconds to wait before retrying.
+      schema: { type: integer, minimum: 0 }
+
+  parameters:
+    IdempotencyKey:
+      name: Idempotency-Key
+      in: header
+      required: true
+      description: Required on every POST that creates something or has a side effect. One UUID per user action, reused on every retry.
+      schema: { type: string, format: uuid }
+    Limit:
+      name: limit
+      in: query
+      required: false
+      description: Page size. Default 50, maximum 100; larger values are capped.
+      schema: { type: integer, minimum: 1, maximum: 100, default: 50 }
+    Cursor:
+      name: cursor
+      in: query
+      required: false
+      description: Opaque cursor from the previous page's nextCursor.
+      schema: { type: string }
+
+  schemas:
+    Health:
+      type: object
+      required: [status]
+      properties:
+        status: { type: string, enum: [ok] }
+
+    Problem:
+      description: RFC 9457 Problem Details, the only error shape.
+      type: object
+      required: [type, title, status, code, traceId]
+      properties:
+        type: { type: string, format: uri, description: "URL naming the error kind" }
+        title: { type: string, description: "Readable summary, for developers" }
+        status: { type: integer, description: "Same as the HTTP status" }
+        code: { type: string, description: "Stable machine-readable code the client checks, e.g. VALIDATION_FAILED" }
+        detail: { type: string, description: "Readable explanation of this occurrence" }
+        traceId: { type: string, description: "Shown to the user and used to search logs" }
+        errors:
+          type: array
+          description: Per-field problems, used to highlight form inputs.
+          items: { $ref: "#/components/schemas/FieldError" }
+
+    FieldError:
+      type: object
+      required: [field, code, message]
+      properties:
+        field: { type: string }
+        code: { type: string }
+        message: { type: string }
+
+    # List responses are always { items, nextCursor }. Define one per resource, e.g.:
+    #   UserList:
+    #     type: object
+    #     required: [items, nextCursor]
+    #     properties:
+    #       items: { type: array, items: { $ref: "#/components/schemas/User" } }
+    #       nextCursor: { type: [string, "null"] }
+
+  responses:
+    ServiceUnavailable:
+      description: The service or one of its dependencies is unavailable.
+      headers:
+        X-Trace-Id: { $ref: "#/components/headers/XTraceId" }
+        Retry-After: { $ref: "#/components/headers/RetryAfter" }
+      content:
+        application/problem+json:
+          schema: { $ref: "#/components/schemas/Problem" }

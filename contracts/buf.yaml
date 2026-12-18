@@ -1,0 +1,15 @@
+# Buf configuration for every .proto contract (gRPC services and events).
+# Spec: docs/baseline/02-api/service-to-service.md#tooling-buf
+#
+# Layout: proto/<domain>/v1/<domain>.proto (gRPC) and proto/<domain>/v1/events.proto (events).
+version: v2
+modules:
+  - path: proto
+deps:
+  - buf.build/bufbuild/protovalidate
+lint:
+  use:
+    - STANDARD
+breaking:
+  use:
+    - FILE

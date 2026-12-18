@@ -1,0 +1,32 @@
+# Local development stack. Start with `bun run infra:up`, stop with `bun run infra:down`.
+# Spec: docs/baseline/05-infrastructure/infrastructure.md
+#
+# Local-only credentials; they match .env.example and are never used anywhere else.
+# Need TimescaleDB or PostGIS? Swap the image (e.g. timescale/timescaledb-ha:pg18).
+
+name: monorepo-local
+
+services:
+  postgres:
+    image: postgres:18
+    environment:
+      POSTGRES_DB: app
+      POSTGRES_USER: app
+      POSTGRES_PASSWORD: app-local-only
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres-data:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U app -d app"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    logging:
+      driver: local
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+volumes:
+  postgres-data:
