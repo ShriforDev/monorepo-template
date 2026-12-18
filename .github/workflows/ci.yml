@@ -50,8 +50,8 @@ jobs:
       - name: Generated code is up to date
         run: |
           bun run codegen
-          if [ -n "$(git status --porcelain)" ]; then
-            git status --porcelain
+          if [ -n "$(git status --porcelain -- . ':!bun.lock')" ]; then
+            git status --porcelain -- . ':!bun.lock'
             echo "::error::Generated code is out of date. Run 'bun run codegen' and commit the result."
             exit 1
           fi
